@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>WebAR Demo — Zapato en tu espacio</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0a0a0a;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    header {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 10;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.65), transparent);
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(12px);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    model-viewer {
+      width: 100%;
+      height: 100dvh;
+      background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0a 100%);
+      --progress-bar-color: #ffffff;
+      --progress-bar-height: 2px;
+    }
+
+    .bottom-panel {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      z-index: 10;
+      padding: 0 20px calc(36px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(0,0,0,0.8) 55%, transparent);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .product-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .product-name {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.6px;
+    }
+
+    .product-sub {
+      font-size: 13px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 0.2px;
+    }
+
+    .ar-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 17px 24px;
+      border-radius: 16px;
+      border: none;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.1px;
+      background: #ffffff;
+      color: #0a0a0a;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .ar-btn:active {
+      transform: scale(0.97);
+      opacity: 0.88;
+    }
+
+    .ar-btn svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .ar-btn.unavailable {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Oculta el botón AR nativo — usamos el nuestro */
+    #ar-button-slot { display: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <span class="brand">StudioAR</span>
+    <span class="badge">3D · AR</span>
+  </header>
+
+  <model-viewer
+    id="viewer"
+    src="https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/MaterialsVariantsShoe/glTF-Binary/MaterialsVariantsShoe.glb"
+    alt="Zapato deportivo 3D interactivo"
+    ar
+    ar-modes="webxr scene-viewer quick-look"
+    camera-controls
+    touch-action="none"
+    shadow-intensity="1"
+    auto-rotate
+    auto-rotate-delay="1500"
+    rotation-per-second="18deg"
+    exposure="1.1"
+    environment-image="neutral"
+  >
+    <button slot="ar-button" id="ar-button-slot"></button>
+  </model-viewer>
+
+  <div class="bottom-panel">
+    <div class="product-info">
+      <span class="product-name">Urban Sneaker Pro</span>
+      <span class="product-sub">Gira el modelo con el dedo &nbsp;·&nbsp; Pellizca para hacer zoom</span>
+    </div>
+    <p class="hint">Apunta la cámara al suelo para posicionar el zapato</p>
+    <button class="ar-btn" id="main-ar-btn" onclick="activateAR()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 7V5a2 2 0 012-2h2"/>
+        <path d="M17 3h2a2 2 0 012 2v2"/>
+        <path d="M21 17v2a2 2 0 01-2 2h-2"/>
+        <path d="M7 21H5a2 2 0 01-2-2v-2"/>
+        <rect x="7" y="7" width="10" height="10" rx="2"/>
+      </svg>
+      Ver en tu espacio
+    </button>
+  </div>
+
+  <script>
+    const viewer = document.getElementById('viewer');
+    const btn    = document.getElementById('main-ar-btn');
+
+    function activateAR() {
+      if (btn.classList.contains('unavailable')) return;
+      viewer.activateAR();
+    }
+
+    viewer.addEventListener('ar-status', (e) => {
+      if (e.detail.status === 'failed') {
+        btn.classList.add('unavailable');
+        btn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+               stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          AR no soportado en este dispositivo
+        `;
+      }
+    });
+  </script>
+
+</body>
+</html>
